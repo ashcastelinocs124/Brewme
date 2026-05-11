@@ -1,36 +1,86 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BrewFlow
 
-## Getting Started
+AI voice ordering for a coffee shop. Portfolio-piece demo.
 
-First, run the development server:
+A customer taps a kiosk-style screen, speaks an order naturally, and a GPT-5 agent
+with tool use validates against a real menu, places a ticket on a live barista
+queue, and updates a real-time owner dashboard.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Run the demo
+
+1. Copy `.env.example` to `.env.local` and fill in your OpenAI, Deepgram, and
+   Supabase credentials (URL, anon key, service role key, and direct Postgres URL).
+2. Apply the schema migrations:
+   ```bash
+   pnpm install
+   pnpm migrate
+   ```
+3. Seed the menu:
+   ```bash
+   pnpm seed
+   ```
+4. Start the custom server (Next.js + WebSocket on the same port):
+   ```bash
+   pnpm dev
+   ```
+5. Open three browser windows:
+   - http://localhost:3000/order — customer kiosk
+   - http://localhost:3000/barista — live ticket queue
+   - http://localhost:3000/dashboard — owner stats + payment-fail toggle
+
+   Click **Tap to order** on `/order`, grant mic permission, and start speaking.
+
+## Demo script (≈90 s)
+
+1. *"Two large oat lattes — actually make the second one decaf with an extra
+   shot — and a chocolate croissant."*
+2. *"Anything gluten-free?"* — agent searches and swaps the croissant.
+3. *"My friend's allergic to nuts. Is the oat latte safe?"* — agent cross-checks
+   allergens.
+4. Flip **Force payment fail** ON in `/dashboard`, then *"That's it."* Agent
+   reads back, calls `confirm_order`, payment fails, agent escalates. `/barista`
+   lights up red.
+5. Flip toggle off, reconfirm — new ticket appears, dashboard tiles tick up.
+
+## Architecture
+
+```
+Browser /order  ──WebSocket──▶  Next.js custom server (server.ts)
+                                  ├─ Deepgram Nova-3 STT (stream)
+                                  ├─ OpenAI GPT-5 (stream + tools)
+                                  └─ Deepgram Aura-2 TTS (stream)
+                                        │
+                                        ▼
+                                Supabase Postgres
+                                        │
+                                        ▼ Realtime
+                          ┌─────────────┴─────────────┐
+                          ▼                           ▼
+                    /barista UI                /dashboard UI
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Full design and rationale: `docs/plans/2026-05-10-brewflow-design.md`.
+Step-by-step implementation log: `docs/plans/2026-05-10-brewflow-implementation.md`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Key invariants
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- The LLM never invents prices — `add_item` returns authoritative `line_total_cents`.
+- The LLM cannot confirm an order without a successful `confirm_order` tool result.
+- Two consecutive `add_item` failures on the same item force-call `escalate('low_confidence')`.
+- All dashboard numbers are computed from real `orders` + `order_items` rows.
 
-## Learn More
+## Stack
 
-To learn more about Next.js, take a look at the following resources:
+Next.js 15 (App Router) · custom `server.ts` with `ws` · OpenAI GPT-5 ·
+Deepgram Nova-3 STT + Aura-2 TTS · Supabase Postgres + Realtime · pnpm.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Tests
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+pnpm test
+```
 
-## Deploy on Vercel
+## Scope
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Portfolio piece, not production. Three screens, one seeded café, no auth, no
+real payments, local-only. Non-goals are listed in the design doc.
