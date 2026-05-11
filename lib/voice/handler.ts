@@ -86,9 +86,14 @@ export async function handleVoiceConnection(ws: WebSocket) {
 
   async function speak(text: string) {
     try {
-      for await (const chunk of await synthesize(text)) {
-        send({ type: "audio", mp3: chunk.toString("base64") });
-      }
+      const parts: Buffer[] = [];
+      for await (const chunk of await synthesize(text)) parts.push(chunk);
+      if (parts.length === 0) return;
+      // Concatenate into one playable MP3 per sentence. Deepgram streams raw
+      // bytes that aren't framed-aligned, so per-chunk <Audio> elements stall
+      // in browsers — one Buffer per speak() call plays cleanly.
+      const merged = Buffer.concat(parts);
+      send({ type: "audio", mp3: merged.toString("base64") });
     } catch (err) {
       send({ type: "error", message: "tts: " + String(err) });
     }

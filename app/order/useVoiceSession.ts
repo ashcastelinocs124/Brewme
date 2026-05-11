@@ -20,6 +20,7 @@ export function useVoiceSession(active: boolean) {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const ctx = new AudioContext({ sampleRate: 48000 });
       audioCtxRef.current = ctx;
+      if (ctx.state === "suspended") await ctx.resume();
       await ctx.audioWorklet.addModule("/pcm-worklet.js");
       const src = ctx.createMediaStreamSource(stream);
       const node = new AudioWorkletNode(ctx, "pcm-worklet");
