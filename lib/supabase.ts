@@ -1,10 +1,16 @@
 import { createClient } from "@supabase/supabase-js";
-import { env } from "./env";
 
+// Client-safe: only NEXT_PUBLIC_* values, which Next.js inlines into the browser bundle.
 export const supabaseBrowser = () =>
-  createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  );
 
+// Server-only: uses the service-role key. Never import from a Client Component.
 export const supabaseServer = () =>
-  createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
-    auth: { persistSession: false },
-  });
+  createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { persistSession: false } }
+  );

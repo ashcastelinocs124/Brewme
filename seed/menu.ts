@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "../lib/loadDotenv";
 import { supabaseServer } from "../lib/supabase";
 
 type ModSpec = { name: string; price_delta_cents?: number; allergens?: string[] };

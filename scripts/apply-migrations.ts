@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "../lib/loadDotenv";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { Client } from "pg";

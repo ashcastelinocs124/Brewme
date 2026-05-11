@@ -1,3 +1,4 @@
+import "./lib/loadDotenv";
 import { createServer } from "node:http";
 import next from "next";
 import { WebSocketServer } from "ws";
