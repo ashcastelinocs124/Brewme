@@ -13,7 +13,7 @@
     "seed": "tsx seed/menu.ts"
   },
   "dependencies": {
-    "@deepgram/sdk": "^5.1.0",
+    "@deepgram/sdk": "^4.11.3",
     "@supabase/supabase-js": "^2.105.4",
     "next": "16.2.6",
     "openai": "^6.37.0",
