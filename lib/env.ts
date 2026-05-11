@@ -1,4 +1,12 @@
+import { config } from "dotenv";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { z } from "zod";
+
+// Auto-load .env.local for non-Next runtime contexts (seed scripts, migrations, tests).
+// Next.js already loads .env.local automatically — dotenv won't override existing values.
+const envPath = resolve(process.cwd(), ".env.local");
+if (existsSync(envPath)) config({ path: envPath, quiet: true });
 
 const schema = z.object({
   OPENAI_API_KEY: z.string().min(1),
