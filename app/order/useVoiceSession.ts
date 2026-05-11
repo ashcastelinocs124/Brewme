@@ -9,6 +9,7 @@ export function useVoiceSession(active: boolean) {
   const [cart, setCart] = useState<CartSummary | null>(null);
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
 
@@ -78,10 +79,16 @@ export function useVoiceSession(active: boolean) {
         }
       } else if (evt.type === "turn_complete") {
         setSpeaking(false);
+      } else if (evt.type === "error") {
+        console.error("[voice] server error:", evt.message);
+        setError(`Server: ${evt.message}`);
       }
     }
 
-    start();
+    start().catch((err) => {
+      console.error("[voice] start failed:", err);
+      setError(err?.message ? `${err.name ?? "Error"}: ${err.message}` : String(err));
+    });
     return () => {
       cancelled = true;
       wsRef.current?.close();
@@ -89,7 +96,7 @@ export function useVoiceSession(active: boolean) {
     };
   }, [active]);
 
-  return { turns, cart, listening, speaking };
+  return { turns, cart, listening, speaking, error };
 }
 
 function bufToBase64(buf: ArrayBuffer): string {

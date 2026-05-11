@@ -10,7 +10,7 @@ export function TranscriptPanel({ turns }: { turns: Turn[] }) {
         <div key={i} className={t.role === "user" ? "text-right" : "text-left"}>
           <span
             className={`inline-block px-3 py-2 rounded-2xl max-w-[80%] ${
-              t.role === "user" ? "bg-blue-600 text-white" : "bg-neutral-100"
+              t.role === "user" ? "bg-blue-600 text-white" : "bg-neutral-100 text-neutral-900"
             }`}
           >
             {t.text}

@@ -17,11 +17,14 @@ const httpServer = createServer((req, res) => {
 
 const wss = new WebSocketServer({ noServer: true });
 
+// Next's dev-mode HMR uses its own WebSocket at /_next/webpack-hmr. Forward
+// every non-voice upgrade to Next's upgrade handler so HMR keeps working.
+const nextUpgrade = app.getUpgradeHandler();
 httpServer.on("upgrade", (req, socket, head) => {
   if (req.url === "/api/voice") {
     wss.handleUpgrade(req, socket, head, (ws) => handleVoiceConnection(ws));
   } else {
-    socket.destroy();
+    nextUpgrade(req, socket, head);
   }
 });
 
